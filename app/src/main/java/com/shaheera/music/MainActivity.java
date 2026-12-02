@@ -74,7 +74,6 @@ public class MainActivity extends Activity {
             list.addView(text("Play open-license music in SHAHEERA",16,INK,true));
             list.addView(button("Search open-license audio here",this::searchOpenCatalog));
             space(list,6);
-            if(online.isEmpty()){LinearLayout chips=row();for(String genre:new String[]{"Classical","Jazz","Instrumental"})weight(chips,button(genre,()->{search.setText(genre+" music");searchOpenCatalog();}));list.addView(chips);space(list,10);}
         }
         else status.setText(favorites.size()+" liked tracks");
         List<Track> source=tab.equals("Online")?online:tab.equals("Liked")?favorites:local;for(Track t:source)if(tab.equals("Online")||q.isEmpty()||(t.title+" "+t.artist).toLowerCase(Locale.ROOT).contains(q))shown.add(t);
