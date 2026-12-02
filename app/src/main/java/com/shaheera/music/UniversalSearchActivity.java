@@ -24,15 +24,15 @@ public class UniversalSearchActivity extends Activity {
     private WebView player; private Artwork artwork;
     private int generation=0;
     private String currentId="";
-    private static final int BG=0xff100d18, INK=0xfff8f4ff, MUTED=0xffb5a9c9, PURPLE=0xffc9a3ff;
+    private static final int BG=0xff101014, INK=0xfff8f4ff, MUTED=0xffb5a9c9, PURPLE=0xffc9a3ff;
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(dp(4),dp(6),dp(4),dp(6));return t;}
-    private Button button(String title,Runnable r){Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setOnClickListener(v->r.run());return b;}
+    private Button button(String title,Runnable r){Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextColor(INK);android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();shape.setColor(0xff292333);shape.setCornerRadius(dp(12));b.setBackground(shape);b.setPadding(dp(12),dp(8),dp(12),dp(8));b.setOnClickListener(v->r.run());return b;}
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private String key(){return getPreferences(MODE_PRIVATE).getString("youtube_key","");}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);artwork=new Artwork(this);
-        root=column();root.setBackgroundColor(BG);setContentView(root);
+        root=column();root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff2a1c3c,BG,BG}));setContentView(root);
         root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(dp(12)+i.getSystemWindowInsetLeft(),dp(6)+i.getSystemWindowInsetTop(),dp(12)+i.getSystemWindowInsetRight(),dp(6)+i.getSystemWindowInsetBottom());return i;});
         LinearLayout bar=new LinearLayout(this);
         bar.addView(button("Back",this::finish));
@@ -76,19 +76,19 @@ public class UniversalSearchActivity extends Activity {
             String channel=Html.fromHtml(s.optString("channelTitle"),Html.FROM_HTML_MODE_LEGACY).toString();
             String thumb="";JSONObject thumbs=s.optJSONObject("thumbnails");if(thumbs!=null){JSONObject small=thumbs.optJSONObject("default");if(small!=null)thumb=small.optString("url");}
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(5),0,dp(5));ImageView cover=artwork.view();row.addView(cover,new LinearLayout.LayoutParams(dp(80),dp(56)));artwork.remote(cover,thumb);
-            LinearLayout details=column();TextView name=label(title,16,INK);name.setMaxLines(2);details.addView(name);details.addView(label("YouTube · "+channel,12,MUTED));row.addView(details,new LinearLayout.LayoutParams(0,-2,1));details.setOnClickListener(v->openVideo(video,title));cover.setOnClickListener(v->openVideo(video,title));row.addView(button("＋",()->saveVideo(video,title)));results.addView(row);count++;}
+            LinearLayout details=column();TextView name=label(title,16,INK);name.setMaxLines(2);details.addView(name);details.addView(label("YouTube · "+channel,12,MUTED));row.addView(details,new LinearLayout.LayoutParams(0,-2,1));row.setOnClickListener(v->openVideo(video,title));details.setOnClickListener(v->openVideo(video,title));cover.setOnClickListener(v->openVideo(video,title));row.addView(button("＋",()->saveVideo(video,title)));results.addView(row);count++;}
         status.setText(count+" YouTube results · Tap a song to play");
     }
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
     private void play(String id){
         stopPlayer();currentId=id;player=new WebView(this);player.setBackgroundColor(Color.BLACK);
-        WebSettings s=player.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setMediaPlaybackRequiresUserGesture(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+        WebSettings s=player.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
         player.setWebViewClient(new WebViewClient());
         int height=Math.max(dp(200),Math.round((getResources().getDisplayMetrics().widthPixels-dp(24))*9f/16f));
-        playerArea.addView(player,new LinearLayout.LayoutParams(-1,height));
+        playerArea.addView(player,new LinearLayout.LayoutParams(-1,height));status.setText("YouTube player · Tap its play button if autoplay is unavailable");
         LinearLayout controls=new LinearLayout(this);controls.addView(button("Close video",this::stopPlayer),new LinearLayout.LayoutParams(0,-2,1));controls.addView(button("Watch on YouTube",()->open("https://www.youtube.com/watch?v="+id)),new LinearLayout.LayoutParams(0,-2,1));playerArea.addView(controls);
         String origin="https://"+getPackageName();
-        String html="<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'><meta name='referrer' content='strict-origin-when-cross-origin'></head><body style='margin:0;background:black'><iframe title='YouTube video player' style='position:absolute;inset:0;width:100%;height:100%;border:0' src='https://www.youtube.com/embed/"+id+"' allow='encrypted-media; picture-in-picture' allowfullscreen></iframe></body></html>";
+        String html="<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'><meta name='referrer' content='strict-origin-when-cross-origin'></head><body style='margin:0;background:black'><iframe title='YouTube video player' style='position:absolute;inset:0;width:100%;height:100%;border:0' src='https://www.youtube.com/embed/"+id+"?autoplay=1&amp;playsinline=1' allow='autoplay; encrypted-media; picture-in-picture' allowfullscreen></iframe></body></html>";
         player.loadDataWithBaseURL(origin,html,"text/html","UTF-8",null);
     }
     private android.content.SharedPreferences videoPrefs(){return getSharedPreferences("video_collections",MODE_PRIVATE);}
@@ -99,7 +99,7 @@ public class UniversalSearchActivity extends Activity {
         JSONObject data=videoData();JSONArray old=data.optJSONArray(listName), arr=new JSONArray();
         try{arr.put(new JSONObject().put("id",id).put("title",title).put("time",System.currentTimeMillis()));if(old!=null)for(int i=0;i<old.length()&&arr.length()<100;i++){JSONObject item=old.optJSONObject(i);if(item!=null&&!id.equals(item.optString("id")))arr.put(item);}data.put(listName,arr);storeVideoData(data);}catch(Exception ignored){}
     }
-    private void openVideo(String id,String title){putVideo(RECENT,id,title);play(id);}
+    private void openVideo(String id,String title){putVideo(RECENT,id,title);play(id);TextView playing=label(title,19,INK);playing.setMaxLines(2);playerArea.addView(playing,0);}
     private void saveVideo(String id,String title){
         JSONObject data=videoData();java.util.ArrayList<String> names=new java.util.ArrayList<>();java.util.Iterator<String> keys=data.keys();while(keys.hasNext()){String n=keys.next();if(!n.equals(RECENT))names.add(n);}names.add("＋ New playlist");
         new AlertDialog.Builder(this).setTitle("Save YouTube video").setItems(names.toArray(new String[0]),(d,w)->{if(w==names.size()-1){EditText input=new EditText(this);input.setSingleLine();input.setHint("Playlist name");new AlertDialog.Builder(this).setTitle("New video playlist").setView(input).setPositiveButton("Save",(x,y)->{String n=input.getText().toString().trim();if(n.isEmpty()||n.equals(RECENT)||data.has(n)){Toast.makeText(this,"Choose a unique name",Toast.LENGTH_SHORT).show();return;}putVideo(n,id,title);Toast.makeText(this,"Saved",Toast.LENGTH_SHORT).show();}).setNegativeButton("Cancel",null).show();}else{putVideo(names.get(w),id,title);Toast.makeText(this,"Saved",Toast.LENGTH_SHORT).show();}}).show();
