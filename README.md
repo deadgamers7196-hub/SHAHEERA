@@ -9,3 +9,6 @@ Tap a matching audio track to start playback and open the animated native player
 
 ## Build
 GitHub Actions: Build SHAHEERA APK. Download SHAHEERA-Android-APK from the successful run's Artifacts and unzip app-debug.apk. Debug builds are for testing. Local build: JDK 17, Gradle 8.9, Android SDK 35; gradle :app:assembleDebug. Real-device playback and network results need testing.
+
+## v0.5 — Multiple free sources
+Native search also uses the official Audius public read API (app_name SHAHEERA); only publicly streamable, non-gated tracks are eligible. Both providers are queried independently, and a failure does not disable the other. Credits link to Audius and its Open Music License or the Commons source. API limits and catalog availability apply. No gated or paid track bypass. https://docs.audius.co/api/ — https://openaudiofoundation.org/open-music-license.pdf
