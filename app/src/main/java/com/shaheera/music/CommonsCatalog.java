@@ -9,10 +9,10 @@ import org.json.*;
 
 final class CommonsCatalog {
     private static String meta(JSONObject m,String key) { JSONObject v=m.optJSONObject(key); return v==null?"":Html.fromHtml(v.optString("value"),Html.FROM_HTML_MODE_LEGACY).toString().trim(); }
-    static List<Track> search(String query) throws Exception {
+    static List<Track> search(String query,int limit) throws Exception {
         String term=URLEncoder.encode(query+" filetype:audio","UTF-8");
-        URL url=new URL("https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch="+term+"&prop=imageinfo&iiprop=url%7Cmime%7Cextmetadata&iiextmetadatafilter=Artist%7CLicenseShortName%7CLicenseUrl%7CObjectName");
-        HttpURLConnection c=(HttpURLConnection)url.openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setRequestProperty("User-Agent","SHAHEERA/0.1 (Android open audio player)");
+        URL url=new URL("https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit="+Math.max(1,Math.min(limit,30))+"&gsrsearch="+term+"&prop=imageinfo&iiprop=url%7Cmime%7Cextmetadata&iiextmetadatafilter=Artist%7CLicenseShortName%7CLicenseUrl%7CObjectName");
+        HttpURLConnection c=(HttpURLConnection)url.openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setRequestProperty("User-Agent","SHAHEERA/0.4 (Android open audio player)");
         try {
             if(c.getResponseCode()!=200) throw new IOException("Catalog HTTP "+c.getResponseCode());
             ByteArrayOutputStream out=new ByteArrayOutputStream(); try(InputStream in=c.getInputStream()){byte[] buf=new byte[8192]; int n; while((n=in.read(buf))!=-1){out.write(buf,0,n); if(out.size()>8_000_000)throw new IOException("Response too large");}}

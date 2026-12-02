@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
     private final List<Track> local=new ArrayList<>(), favorites=new ArrayList<>(), online=new ArrayList<>();
     private final ExecutorService io=Executors.newFixedThreadPool(2); private final Handler handler=new Handler(Looper.getMainLooper());
     private MediaController controller; private ListenableFuture<MediaController> controllerFuture; private final int PICK=101;
-    private String tab="Home", onlineStatus="Search any song or artist, in any language."; private int request=0; private boolean dragging=false; private List<Track> shown=new ArrayList<>();
+    private String tab="Home", onlineStatus="Find songs, artists and albums."; private int request=0; private boolean dragging=false; private List<Track> shown=new ArrayList<>();
     private final Player.Listener listener=new Player.Listener(){ @Override public void onEvents(Player p,Player.Events events){ updatePlayer(); } @Override public void onPlayerError(PlaybackException error){ Toast.makeText(MainActivity.this,"Cannot play this track. Check your connection or audio file.",Toast.LENGTH_LONG).show(); }};
     private final Runnable ticker=new Runnable(){public void run(){updatePlayer();handler.postDelayed(this,500);}};
     @Override public void onCreate(Bundle b){super.onCreate(b);load("local",local);load("favorites",favorites);load("recent",recent);loadPlaylists();artwork=new Artwork(this);build();showTab("Home");}
@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         tabs=row();
         heading=text("",25,INK,true);root.addView(heading);sub=text("",13,MUTED,false);root.addView(sub);space(root,10);
         searchRow=row();search=new EditText(this);search.setSingleLine(true);search.setTextSize(15);search.setTextColor(INK);search.setHintTextColor(MUTED);search.setPadding(dp(12),0,dp(12),0);search.setBackground(bg(SURFACE,12));search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);searchRow.addView(search,new LinearLayout.LayoutParams(0,dp(48),1));TextView go=button("Search",this::submitSearch);searchRow.addView(go);root.addView(searchRow);
-        search.setOnEditorActionListener((v,a,event)->{submitSearch();return true;});search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){if(!tab.equals("Online"))renderList();}public void afterTextChanged(Editable e){}});
+        search.setOnEditorActionListener((v,a,event)->{submitSearch();return true;});search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){if(tab.equals("Online")){request++;online.clear();onlineStatus="Search online or choose a matching song below.";}renderList();}public void afterTextChanged(Editable e){}});
         space(root,8);status=text("",12,MUTED,false);root.addView(status);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);list=col();scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         playerPanel=col();playerPanel.setPadding(dp(12),dp(10),dp(12),dp(8));playerPanel.setBackground(bg(0xff30263f,14));root.addView(playerPanel);
@@ -100,14 +100,14 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);tabs.addView(x,lp);
         }
         search.setText("");searchRow.setVisibility(t.equals("Home")?View.GONE:View.VISIBLE);
-        search.setHint(t.equals("Online")?"Search any song or artist":"Find in your library");
+        search.setHint(t.equals("Online")?"Song, singer or album":"Find in your library");
         heading.setText(t.equals("Home")?"Good to hear you":t.equals("Online")?"Search":t.equals("Offline")?"Your Library":t.equals("Playlists")?"Playlists":t.equals("Playlist")?selectedPlaylist:"Liked songs");
-        sub.setText(t.equals("Home")?"Your music. Your mood.":t.equals("Online")?"Any language, any artist":t.equals("Offline")?"Music saved on your device":t.equals("Playlist")?"Your saved audio tracks":t.equals("Playlists")?"Make your own collections":"Your favourites");
+        sub.setText(t.equals("Home")?"Your music. Your mood.":t.equals("Online")?"Search your library and open music":t.equals("Offline")?"Music saved on your device":t.equals("Playlist")?"Your saved audio tracks":t.equals("Playlists")?"Make your own collections":"Your favourites");
         renderList();
     }
     private void homeCards(){
         LinearLayout cards=row();homeCard(cards,"♥","Liked songs",favorites.size()+" tracks",0xff59377f,()->showTab("Liked"));homeCard(cards,"♫","On device",local.size()+" tracks",0xff263f4c,()->showTab("Offline"));list.addView(cards);space(list,8);
-        LinearLayout more=row();homeCard(more,"▤","Playlists",playlists.size()+" collections",0xff343050,()->showTab("Playlists"));homeCard(more,"▶","Online music","YouTube search",0xff483044,()->openMusicSearch(""));list.addView(more);
+        LinearLayout more=row();homeCard(more,"▤","Playlists",playlists.size()+" collections",0xff343050,()->showTab("Playlists"));homeCard(more,"▶","Discover","Open music",0xff483044,()->showTab("Online"));list.addView(more);
         if(recent.isEmpty()&&!local.isEmpty()){space(list,12);list.addView(text("From your library",18,INK,true));for(int i=0;i<Math.min(3,local.size());i++){final int index=i;Track t=local.get(i);list.addView(button("▶  "+t.title,()->{shown=new ArrayList<>(local);playQueue(index);}));}}
     }
     private void homeCard(LinearLayout row,String icon,String title,String caption,int color,Runnable action){
@@ -121,13 +121,11 @@ public class MainActivity extends Activity {
         else if(tab.equals("Offline")){libraryTabs();list.addView(button("＋ Import audio files",this::pickFiles));space(list,6);status.setText(local.size()+" imported tracks · no internet needed");}
         else if(tab.equals("Online")){
             status.setText(onlineStatus);
-            list.addView(text("Search any song or artist",18,INK,true));
-            list.addView(button("Search settings / YouTube",()->openMusicSearch(search.getText().toString().trim())));
-            list.addView(text("Search YouTube from inside SHAHEERA using your own API key. Full available videos play in the official visible player.",12,MUTED,false));
-            space(list,10);
-            list.addView(text("Play open-license music in SHAHEERA",16,INK,true));
-            list.addView(button("Search open-license audio here",this::searchOpenCatalog));
-            space(list,6);
+            if(q.isEmpty()){
+                list.addView(text("Find your music",20,INK,true));
+                list.addView(text("Search by song, singer or album. Imported tracks and available open-license recordings play directly in SHAHEERA.",13,MUTED,false));
+                space(list,10);list.addView(button("＋ Add songs from phone",this::pickFiles));
+            }
         }
         else if(tab.equals("Playlists")){
             libraryTabs();status.setText(playlists.size()+" playlists");
@@ -140,25 +138,25 @@ public class MainActivity extends Activity {
         }
         else if(tab.equals("Playlist")){libraryTabs();status.setText("Your saved tracks");}
         else {libraryTabs();status.setText(favorites.size()+" liked tracks");}
-        List<Track> source=tab.equals("Online")?online:tab.equals("Liked")?favorites:tab.equals("Home")?recent:tab.equals("Playlist")?playlists.getOrDefault(selectedPlaylist,Collections.emptyList()):local;for(Track t:source)if(tab.equals("Online")||q.isEmpty()||(t.title+" "+t.artist).toLowerCase(Locale.ROOT).contains(q))shown.add(t);
-        if(shown.isEmpty()){TextView empty=text(tab.equals("Online")?"Open-license results will appear here.":"No songs here yet.",14,MUTED,false);empty.setPadding(dp(8),dp(20),dp(8),dp(20));list.addView(empty);}
-        for(int i=0;i<shown.size();i++){final int index=i;Track t=shown.get(i);LinearLayout item=row();item.setPadding(dp(8),dp(9),dp(2),dp(9));item.setOnClickListener(v->playQueue(index));ImageView glyph=artwork.view();item.addView(glyph,new LinearLayout.LayoutParams(dp(48),dp(48)));if(!t.online)artwork.local(glyph,t.uri);LinearLayout words=col();words.setPadding(dp(10),0,dp(4),0);TextView title=text(t.title,15,INK,true);title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);words.addView(title);TextView detail=text(t.artist+(t.online?" · "+t.license:" · Offline"),11,MUTED,false);detail.setMaxLines(2);words.addView(detail);weight(item,words);words.setOnClickListener(v->playQueue(index));glyph.setOnClickListener(v->playQueue(index));item.addView(button(isFavorite(t.uri)?"♥":"♡",()->{toggleFavorite(t);renderList();updatePlayer();}));item.addView(button("⋯",()->trackOptions(t)));list.addView(item);}
+        if(tab.equals("Online")){
+            if(!q.isEmpty()){Map<String,Track> unique=new LinkedHashMap<>();for(List<Track> pool:Arrays.asList(local,favorites,recent,online)){for(Track track:pool)if(SearchRank.score(track,q)>0)unique.putIfAbsent(track.uri,track);}
+                shown.addAll(unique.values());shown.sort((x,y)->Integer.compare(SearchRank.score(y,q),SearchRank.score(x,q)));}
+        }else{List<Track> source=tab.equals("Liked")?favorites:tab.equals("Home")?recent:tab.equals("Playlist")?playlists.getOrDefault(selectedPlaylist,Collections.emptyList()):local;for(Track track:source)if(q.isEmpty()||SearchRank.score(track,q)>0)shown.add(track);}
+        if(tab.equals("Online")&&!q.isEmpty()&&!shown.isEmpty())list.addView(text(shown.size()+" matching tracks",15,INK,true));
+        if(shown.isEmpty()&&(!tab.equals("Online")||!q.isEmpty())){TextView empty=text(tab.equals("Online")?"No matching tracks in the available library or catalog yet.":"No songs here yet.",14,MUTED,false);empty.setPadding(dp(8),dp(20),dp(8),dp(20));list.addView(empty);}
+        for(int i=0;i<shown.size();i++){final int index=i;Track t=shown.get(i);LinearLayout item=row();item.setPadding(dp(8),dp(9),dp(2),dp(9));item.setOnClickListener(v->playQueue(index));ImageView glyph=artwork.view();item.addView(glyph,new LinearLayout.LayoutParams(dp(48),dp(48)));if(!t.online)artwork.local(glyph,t.uri);LinearLayout words=col();words.setPadding(dp(10),0,dp(4),0);TextView title=text(t.title,15,INK,true);title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);words.addView(title);TextView detail=text(t.artist+(t.album.isEmpty()?"":" · "+t.album)+(t.online?" · "+t.license:" · On device"),11,MUTED,false);detail.setMaxLines(2);words.addView(detail);weight(item,words);words.setOnClickListener(v->playQueue(index));glyph.setOnClickListener(v->playQueue(index));item.addView(button(isFavorite(t.uri)?"♥":"♡",()->{toggleFavorite(t);renderList();updatePlayer();}));item.addView(button("⋯",()->trackOptions(t)));list.addView(item);}
     }
     private void submitSearch(){
         ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);
-        if(tab.equals("Home")){showTab("Online");return;}
         if(!tab.equals("Online")){renderList();return;}
-        String q=search.getText().toString().trim();if(q.isEmpty()){search.setError("Enter a song or artist");return;}
-        openMusicSearch(q);
+        String q=search.getText().toString().trim();if(SearchRank.normalize(q).isEmpty()){search.setError("Enter a song, singer or album");return;}
+        int id=++request;online.clear();onlineStatus="Searching available open music…";renderList();
+        final int limit=Artwork.dataSaver(this)?12:30;
+        io.execute(()->{try{List<Track> found=CommonsCatalog.search(q,limit);handler.post(()->{if(isDestroyed()||id!=request||!tab.equals("Online"))return;online.clear();for(Track track:found)if(SearchRank.score(track,q)>0)online.add(track);onlineStatus=online.isEmpty()?"No matching open-license recordings found. Your local matches are still available.":"Open-license recordings and your library";renderList();});}catch(Exception e){handler.post(()->{if(isDestroyed()||id!=request||!tab.equals("Online"))return;onlineStatus="Online search unavailable. Your library still works.";renderList();});}});
     }
-    private void openMusicSearch(String query){
-        if(controller!=null)controller.pause();
-        Intent i=new Intent(this,UniversalSearchActivity.class);i.putExtra("query",query);startActivity(i);
-    }
-    private void searchOpenCatalog(){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);if(!tab.equals("Online")){renderList();return;}String q=search.getText().toString().trim();if(q.isEmpty())return;int id=++request;online.clear();onlineStatus="Searching open music…";renderList();io.execute(()->{try{List<Track> found=CommonsCatalog.search(q);handler.post(()->{if(isDestroyed()||id!=request)return;online.clear();online.addAll(found);onlineStatus=found.size()+" open-license results";if(tab.equals("Online"))renderList();});}catch(Exception e){handler.post(()->{if(isDestroyed()||id!=request)return;onlineStatus="Could not connect. Try again.";if(tab.equals("Online"))renderList();});}});}
     private void pickFiles(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);try{startActivityForResult(i,PICK);}catch(ActivityNotFoundException e){Toast.makeText(this,"No file picker installed",Toast.LENGTH_SHORT).show();}}
     @Override protected void onActivityResult(int r,int result,Intent data){super.onActivityResult(r,result,data);if(r!=PICK||result!=RESULT_OK||data==null)return;List<Uri> selected=new ArrayList<>();if(data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount();i++)selected.add(data.getClipData().getItemAt(i).getUri());}else if(data.getData()!=null)selected.add(data.getData());List<Uri> granted=new ArrayList<>();for(Uri u:selected){try{getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);granted.add(u);}catch(SecurityException e){Toast.makeText(this,"Cannot keep access to one selected file",Toast.LENGTH_SHORT).show();}}io.execute(()->{List<Track> imported=new ArrayList<>();for(Uri u:granted)imported.add(readTrack(u));handler.post(()->{if(isDestroyed())return;for(Track t:imported)if(find(local,t.uri)==null)local.add(t);save("local",local);showTab("Offline");});});}
-    private Track readTrack(Uri u){String title="Audio file",artist="Unknown artist";try(Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())title=c.getString(0);}catch(Exception ignored){}MediaMetadataRetriever m=new MediaMetadataRetriever();try{m.setDataSource(this,u);String t=m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE),a=m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);if(t!=null&&!t.trim().isEmpty())title=t;if(a!=null&&!a.trim().isEmpty())artist=a;}catch(Exception ignored){}finally{try{m.release();}catch(Exception ignored){}}return new Track(title,artist,u.toString(),false,"","","");}
+    private Track readTrack(Uri u){String title="Audio file",artist="Unknown artist",album="";try(Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())title=c.getString(0);}catch(Exception ignored){}MediaMetadataRetriever m=new MediaMetadataRetriever();try{m.setDataSource(this,u);String t=m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE),a=m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);if(t!=null&&!t.trim().isEmpty())title=t;if(a!=null&&!a.trim().isEmpty())artist=a;String al=m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM);if(al!=null)album=al.trim();}catch(Exception ignored){}finally{try{m.release();}catch(Exception ignored){}}return new Track(title,artist,u.toString(),false,"","","",album);}
     private void playQueue(int index){List<Track> queue=new ArrayList<>(shown);if(index<0||index>=queue.size())return;if(controller==null){pendingQueue=queue;pendingTrack=index;Toast.makeText(this,"Connecting player…",Toast.LENGTH_SHORT).show();return;}startQueue(queue,index);}
     private void startQueue(List<Track> queue,int index){if(controller==null||index<0||index>=queue.size())return;List<MediaItem> items=new ArrayList<>();for(Track t:queue)items.add(t.media());controller.setMediaItems(items,index,0);controller.prepare();controller.play();updatePlayer();openNowPlaying();}
     private void togglePlay(){if(controller==null||controller.getMediaItemCount()==0)return;if(controller.getPlayWhenReady())controller.pause();else{if(controller.getPlaybackState()==Player.STATE_IDLE)controller.prepare();if(controller.getPlaybackState()==Player.STATE_ENDED)controller.seekToDefaultPosition();controller.play();}}
@@ -183,7 +181,7 @@ public class MainActivity extends Activity {
     private void open(String url){if(!url.startsWith("https://"))return;try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception ignored){}}
     private void settings(){
         boolean enabled=Artwork.dataSaver(this);
-        new android.app.AlertDialog.Builder(this).setTitle("Settings").setMultiChoiceItems(new String[]{"Data Saver — fewer YouTube results, no online thumbnails"},new boolean[]{enabled},(d,w,checked)->Artwork.setDataSaver(this,checked)).setPositiveButton("Done",null).setNeutralButton("About", (d,w)->about()).show();
+        new android.app.AlertDialog.Builder(this).setTitle("Settings").setMultiChoiceItems(new String[]{"Data Saver — smaller online searches"},new boolean[]{enabled},(d,w,checked)->Artwork.setDataSaver(this,checked)).setPositiveButton("Done",null).setNeutralButton("About", (d,w)->about()).show();
     }
     private void loadPlaylists(){
         try{JSONObject data=new JSONObject(getPreferences(MODE_PRIVATE).getString("playlists","{}"));Iterator<String> names=data.keys();while(names.hasNext()){String name=names.next();JSONArray arr=data.getJSONArray(name);List<Track> tracks=new ArrayList<>();for(int i=0;i<arr.length();i++)tracks.add(Track.from(arr.getJSONObject(i)));playlists.put(name,tracks);}}catch(Exception ignored){}
@@ -192,7 +190,7 @@ public class MainActivity extends Activity {
     private void createPlaylist(Track track){EditText input=new EditText(this);input.setSingleLine();input.setHint("Playlist name");new android.app.AlertDialog.Builder(this).setTitle("New playlist").setView(input).setPositiveButton("Create",(d,w)->{String name=input.getText().toString().trim();if(name.isEmpty()||playlists.containsKey(name)){Toast.makeText(this,"Choose a unique playlist name",Toast.LENGTH_SHORT).show();return;}List<Track> p=new ArrayList<>();if(track!=null)p.add(track);playlists.put(name,p);savePlaylists();renderList();Toast.makeText(this,"Playlist saved",Toast.LENGTH_SHORT).show();}).setNegativeButton("Cancel",null).show();}
     private void renamePlaylist(String old){EditText input=new EditText(this);input.setSingleLine();input.setText(old);new android.app.AlertDialog.Builder(this).setTitle("Rename playlist").setView(input).setPositiveButton("Save",(d,w)->{String name=input.getText().toString().trim();if(name.equals(old))return;if(name.isEmpty()||playlists.containsKey(name)){Toast.makeText(this,"Choose a unique playlist name",Toast.LENGTH_SHORT).show();return;}List<Track> p=playlists.remove(old);if(p!=null)playlists.put(name,p);savePlaylists();renderList();}).setNegativeButton("Cancel",null).show();}
     private void addToPlaylist(Track track){ArrayList<String> names=new ArrayList<>(playlists.keySet());names.add("＋ New playlist");new android.app.AlertDialog.Builder(this).setTitle("Add to playlist").setItems(names.toArray(new String[0]),(d,w)->{if(w==names.size()-1){createPlaylist(track);return;}List<Track> p=playlists.get(names.get(w));if(p!=null&&find(p,track.uri)==null){p.add(track);savePlaylists();renderList();}Toast.makeText(this,"Saved to playlist",Toast.LENGTH_SHORT).show();}).show();}
-    private void about(){new android.app.AlertDialog.Builder(this).setTitle("SHAHEERA Music · v0.3").setMessage("Free SHAHEERA player with no built-in ads or account. Universal search uses your YouTube Data API key and the official visible embedded player. YouTube ads and availability restrictions apply. Open-license audio plays inside SHAHEERA from Wikimedia Commons. Local files and liked songs are stored on your device. No online downloads in this version.").setPositiveButton("Close",null).show();}
+    private void about(){new android.app.AlertDialog.Builder(this).setTitle("SHAHEERA Music · v0.4").setMessage("Personal audio player. No ads, account, API key, video player or tracking SDK. Search imported audio and open-license recordings from Wikimedia Commons. Commercial songs must be supplied from a lawful music source. Your library, history and playlists are stored on your device.").setPositiveButton("Close",null).show();}
     private void load(String key,List<Track> target){try{JSONArray a=new JSONArray(getPreferences(MODE_PRIVATE).getString(key,"[]"));for(int i=0;i<a.length();i++)target.add(Track.from(a.getJSONObject(i)));}catch(Exception ignored){}}
     private void save(String key,List<Track> tracks){JSONArray a=new JSONArray();for(Track t:tracks)try{a.put(t.json());}catch(Exception ignored){}getPreferences(MODE_PRIVATE).edit().putString(key,a.toString()).apply();}
 }
