@@ -8,6 +8,10 @@ Native Android starter (Java + AndroidX Media3), dark violet interface, Android 
 - Media3 notification and lock-screen playback controls, queue, seek, next/previous and repeat.
 - No ads, sign-in or payments. Online downloads, lyrics, equalizer, custom playlists and premium plans are not implemented.
 
+## Universal song search
+Open Online, type a song or artist in any language, and tap Search. The universal screen uses YouTube Data API v3. Enable the API in a Google Cloud project, create an API-restricted key, then enter it in the app's API Key dialog. No credential is committed to the repository. For public production use, review credential protection and YouTube API policies before release.
+Available embeddable YouTube videos play through the visible official player; ads, region restrictions, uploader restrictions and quotas apply. Playback stops when leaving the search activity. No audio extraction, hidden background YouTube player, or YouTube downloads. The external YouTube Music search remains available without an API key. Local audio and open-license Commons playback remain separate.
+ 
 ## Build an APK
 Open Actions, select Build SHAHEERA APK and run the workflow on main. A push to main also triggers it. Download SHAHEERA-Android-APK from the successful run's Artifacts and unzip to get app-debug.apk. This is a debug APK, not a Play Store release.
 
