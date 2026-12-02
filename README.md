@@ -12,3 +12,6 @@ GitHub Actions: Build SHAHEERA APK. Download SHAHEERA-Android-APK from the succe
 
 ## v0.5 — Multiple free sources
 Native search also uses the official Audius public read API (app_name SHAHEERA); only publicly streamable, non-gated tracks are eligible. Both providers are queried independently, and a failure does not disable the other. Credits link to Audius and its Open Music License or the Commons source. API limits and catalog availability apply. No gated or paid track bypass. https://docs.audius.co/api/ — https://openaudiofoundation.org/open-music-license.pdf
+
+## v0.6 — Branded hybrid player
+SHAHEERA home, native audio search, library and native player retain SHAHEERA identity. Audio attribution remains in track details. More music videos opens optional in-app YouTube music search and an unobstructed official embedded player. User consent and API key are required; existing app key preferences may be reused. YouTube results and video player identify their source, retain branding and ads, and stop on leaving the video screen. No audio extraction or background YouTube playback. Native playback remains ad-free in SHAHEERA. See https://developers.google.com/youtube/terms/developer-policies and branding guidelines. Real-device testing required.
