@@ -23,3 +23,9 @@ Compilation and real-device playback need testing. Test import, search, seek, fa
 ## References
 - https://developer.android.com/media/media3/session/background-playback
 - https://commons.wikimedia.org/wiki/Commons:API
+
+## Version 0.2 features
+- Local embedded album art and YouTube result thumbnails (memory cache only, fallback artwork).
+- Named audio playlists in Library, saved YouTube video collections in Search, audio playback history in Home, separately labeled recently opened YouTube videos.
+- Data Saver in Settings disables YouTube thumbnails and reduces search result count to 10 (does not change video bitrate or API cost).
+- Branded system launch splash, no artificial delay. YouTube restrictions continue to apply.
