@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     private final List<Track> local=new ArrayList<>(), favorites=new ArrayList<>(), online=new ArrayList<>();
     private final ExecutorService io=Executors.newFixedThreadPool(2); private final Handler handler=new Handler(Looper.getMainLooper());
     private MediaController controller; private ListenableFuture<MediaController> controllerFuture; private final int PICK=101;
-    private String tab="Home", onlineStatus="Search songs on YouTube Music, or play open-license audio here."; private int request=0; private boolean dragging=false; private List<Track> shown=new ArrayList<>();
+    private String tab="Home", onlineStatus="Search any song or artist, in any language."; private int request=0; private boolean dragging=false; private List<Track> shown=new ArrayList<>();
     private final Player.Listener listener=new Player.Listener(){ @Override public void onEvents(Player p,Player.Events events){ updatePlayer(); } @Override public void onPlayerError(PlaybackException error){ Toast.makeText(MainActivity.this,"Cannot play this track. Check your connection or audio file.",Toast.LENGTH_LONG).show(); }};
     private final Runnable ticker=new Runnable(){public void run(){updatePlayer();handler.postDelayed(this,500);}};
     @Override public void onCreate(Bundle b){super.onCreate(b);load("local",local);load("favorites",favorites);build();showTab("Home");}
@@ -61,20 +61,15 @@ public class MainActivity extends Activity {
         time=text("0:00 / 0:00",11,MUTED,false);time.setGravity(Gravity.CENTER);playerPanel.addView(time);
         LinearLayout controls=row();repeatButton=button("↻",()->{if(controller!=null)controller.setRepeatMode(controller.getRepeatMode()==Player.REPEAT_MODE_OFF?Player.REPEAT_MODE_ALL:Player.REPEAT_MODE_OFF);});weight(controls,repeatButton);weight(controls,button("|◀",()->{if(controller!=null)controller.seekToPreviousMediaItem();}));playButton=button("▶",this::togglePlay);playButton.setBackground(bg(0xff7544b8,16));weight(controls,playButton);weight(controls,button("▶|",()->{if(controller!=null)controller.seekToNextMediaItem();}));weight(controls,button("Stop",()->{if(controller!=null){controller.stop();controller.clearMediaItems();}}));playerPanel.addView(controls);
     }
-    private void showTab(String t){tab=t;tabs.removeAllViews();for(String n:new String[]{"Home","Online","Offline","Liked"}){TextView x=button(n,()->showTab(n));x.setBackground(bg(n.equals(t)?0xff624095:SURFACE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);tabs.addView(x,lp);}search.setText("");search.setHint(t.equals("Online")?"Song, artist or album...":"Filter your songs...");heading.setText(t.equals("Home")?"Your music. Your mood.":t.equals("Online")?"Explore music":t.equals("Offline")?"On your device":"Liked songs");sub.setText(t.equals("Home")?"A little sound for every moment.":t.equals("Online")?"Search opens YouTube Music · Free audio player below":t.equals("Offline")?"Import audio from your phone":"Your personal favourites");renderList();}
+    private void showTab(String t){tab=t;tabs.removeAllViews();for(String n:new String[]{"Home","Online","Offline","Liked"}){TextView x=button(n,()->showTab(n));x.setBackground(bg(n.equals(t)?0xff624095:SURFACE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);tabs.addView(x,lp);}search.setText("");search.setHint(t.equals("Online")?"Song, artist or album...":"Filter your songs...");heading.setText(t.equals("Home")?"Your music. Your mood.":t.equals("Online")?"Explore music":t.equals("Offline")?"On your device":"Liked songs");sub.setText(t.equals("Home")?"A little sound for every moment.":t.equals("Online")?"Universal search · YouTube and open-license audio":t.equals("Offline")?"Import audio from your phone":"Your personal favourites");renderList();}
     private void renderList(){if(list==null)return;list.removeAllViews();shown=new ArrayList<>();String q=search.getText().toString().toLowerCase(Locale.ROOT).trim();
         if(tab.equals("Home")){LinearLayout hero=col();hero.setPadding(dp(16),dp(16),dp(16),dp(16));GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff533480,0xff2b1f43});g.setCornerRadius(dp(18));hero.setBackground(g);hero.addView(text("DISCOVER • LISTEN • REPEAT",11,PURPLE,true));space(hero,7);hero.addView(text("Music without limits",23,INK,true));space(hero,10);hero.addView(button("Explore online music",()->showTab("Online")));space(hero,6);hero.addView(button("＋ Add music from phone",this::pickFiles));list.addView(hero);space(list,12);list.addView(text("Your collection",18,INK,true));status.setText(local.size()+" local · "+favorites.size()+" liked");}
         else if(tab.equals("Offline")){list.addView(button("＋ Import audio files",this::pickFiles));space(list,6);status.setText(local.size()+" imported tracks · no internet needed");}
         else if(tab.equals("Online")){
             status.setText(onlineStatus);
-            list.addView(text("Browse by language",18,INK,true));space(list,6);
-            LinearLayout languages=row();
-            for(String language:new String[]{"Hindi","English","Marwadi"})weight(languages,button(language,()->browseLanguage(language)));
-            list.addView(languages);space(list,5);
-            LinearLayout more=row();
-            for(String language:new String[]{"Haryanvi","Punjabi","All songs"})weight(more,button(language,()->browseLanguage(language)));
-            list.addView(more);space(list,8);
-            list.addView(text("Full songs open in YouTube Music or your browser. Availability, ads and background playback depend on that service.",12,MUTED,false));
+            list.addView(text("Search any song or artist",18,INK,true));
+            list.addView(button("Universal song search",()->openMusicSearch(search.getText().toString().trim())));
+            list.addView(text("Search YouTube from inside SHAHEERA using your own API key. Full available videos play in the official visible player.",12,MUTED,false));
             space(list,10);
             list.addView(text("Play open-license music in SHAHEERA",16,INK,true));
             list.addView(button("Search open-license audio here",this::searchOpenCatalog));
@@ -92,10 +87,9 @@ public class MainActivity extends Activity {
         String q=search.getText().toString().trim();if(q.isEmpty()){search.setError("Enter a song or artist");return;}
         openMusicSearch(q);
     }
-    private void browseLanguage(String language){String q=language.equals("All songs")?"popular music":language.equals("Marwadi")?"Marwadi Rajasthani songs":language+" songs";search.setText(q);submitSearch();}
     private void openMusicSearch(String query){
-        Uri url=Uri.parse("https://music.youtube.com/search").buildUpon().appendQueryParameter("q",query).build();
-        try{if(controller!=null&&controller.isPlaying())controller.pause();startActivity(new Intent(Intent.ACTION_VIEW,url));}catch(ActivityNotFoundException e){Toast.makeText(this,"Install a browser or YouTube Music to open this search.",Toast.LENGTH_LONG).show();}
+        if(controller!=null)controller.pause();
+        Intent i=new Intent(this,UniversalSearchActivity.class);i.putExtra("query",query);startActivity(i);
     }
     private void searchOpenCatalog(){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);if(!tab.equals("Online")){renderList();return;}String q=search.getText().toString().trim();if(q.isEmpty())return;int id=++request;online.clear();onlineStatus="Searching open music…";renderList();io.execute(()->{try{List<Track> found=CommonsCatalog.search(q);handler.post(()->{if(isDestroyed()||id!=request)return;online.clear();online.addAll(found);onlineStatus=found.size()+" open-license results";if(tab.equals("Online"))renderList();});}catch(Exception e){handler.post(()->{if(isDestroyed()||id!=request)return;onlineStatus="Could not connect. Try again.";if(tab.equals("Online"))renderList();});}});}
     private void pickFiles(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);try{startActivityForResult(i,PICK);}catch(ActivityNotFoundException e){Toast.makeText(this,"No file picker installed",Toast.LENGTH_SHORT).show();}}
@@ -113,7 +107,7 @@ public class MainActivity extends Activity {
     private void currentCredits(){Track t=currentTrack();if(t!=null)trackOptions(t);}
     private void trackOptions(Track t){if(t.online){android.app.AlertDialog.Builder b=new android.app.AlertDialog.Builder(this).setTitle(t.title).setMessage(t.artist+"\n\nLicense: "+t.license+"\nSource: Wikimedia Commons\n\n"+t.source).setPositiveButton("Source & credits",(d,w)->open(t.source)).setNegativeButton("Close",null);if(t.licenseUrl.startsWith("https://"))b.setNeutralButton("License",(d,w)->open(t.licenseUrl));b.show();}else new android.app.AlertDialog.Builder(this).setTitle(t.title).setMessage(t.artist+"\nLocal audio file").setPositiveButton("Close",null).setNeutralButton("Remove from library",(d,w)->{Track x=find(local,t.uri);if(x!=null)local.remove(x);Track y=find(favorites,t.uri);if(y!=null)favorites.remove(y);save("local",local);save("favorites",favorites);renderList();updatePlayer();}).show();}
     private void open(String url){if(!url.startsWith("https://"))return;try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception ignored){}}
-    private void about(){new android.app.AlertDialog.Builder(this).setTitle("SHAHEERA Music · v0.1").setMessage("Free SHAHEERA player with no built-in ads or account. Main online search opens YouTube Music, an external service with its own ads, availability and subscription rules. Open-license audio plays inside SHAHEERA from Wikimedia Commons. Local files and liked songs are stored on your device. No online downloads in this version.").setPositiveButton("Close",null).show();}
+    private void about(){new android.app.AlertDialog.Builder(this).setTitle("SHAHEERA Music · v0.1").setMessage("Free SHAHEERA player with no built-in ads or account. Universal search uses your YouTube Data API key and the official visible embedded player. YouTube ads and availability restrictions apply. Open-license audio plays inside SHAHEERA from Wikimedia Commons. Local files and liked songs are stored on your device. No online downloads in this version.").setPositiveButton("Close",null).show();}
     private void load(String key,List<Track> target){try{JSONArray a=new JSONArray(getPreferences(MODE_PRIVATE).getString(key,"[]"));for(int i=0;i<a.length();i++)target.add(Track.from(a.getJSONObject(i)));}catch(Exception ignored){}}
     private void save(String key,List<Track> tracks){JSONArray a=new JSONArray();for(Track t:tracks)try{a.put(t.json());}catch(Exception ignored){}getPreferences(MODE_PRIVATE).edit().putString(key,a.toString()).apply();}
 }
