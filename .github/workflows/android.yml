@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
+concurrency:
+  group: shaheera-build-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -27,7 +30,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
-      - run: gradle --no-daemon :app:assembleDebug
+      - name: Compile APK with bounded network retries
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            set +e
+            gradle --no-daemon --max-workers=2 :app:assembleDebug 2>&1 | tee build.log
+            result=${PIPESTATUS[0]}
+            set -e
+            if [ "$result" -eq 0 ]; then exit 0; fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eiq 'status code (429|502|503|504)|Read timed out|Connection reset|Connect timed out' build.log; then exit "$result"; fi
+            sleep "$((attempt * 60))"
+          done
       - uses: actions/upload-artifact@v5
         with:
           name: SHAHEERA-Android-APK
