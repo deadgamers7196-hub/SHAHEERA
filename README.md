@@ -20,3 +20,6 @@ CI runs pure Java policy/LRC tests, compilation and lint. Real-device playback, 
 
 ## Privacy
 No analytics SDK. Search queries and network requests go to enabled sources; Jamendo client ID stored in private preferences. Local audio, lyrics, playlists and search history stay on device. No API secrets should be entered or committed.
+
+## 0.9.1 playback repair
+Queue submission now uses an app-only MediaSession command with an explicit result; the service validates the queue and sets, prepares and plays it in one operation. Unsupported entries are filtered before submission. UI uses selected track metadata if session metadata is temporarily blank, displays buffering and error state, and allows retry. No stream is claimed to play successfully until the real player starts. Device and provider testing remains necessary.
