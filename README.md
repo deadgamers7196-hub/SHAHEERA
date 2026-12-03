@@ -15,3 +15,6 @@ Native search also uses the official Audius public read API (app_name SHAHEERA);
 
 ## v0.6 — Branded hybrid player
 SHAHEERA home, native audio search, library and native player retain SHAHEERA identity. Audio attribution remains in track details. More music videos opens optional in-app YouTube music search and an unobstructed official embedded player. User consent and API key are required; existing app key preferences may be reused. YouTube results and video player identify their source, retain branding and ads, and stop on leaving the video screen. No audio extraction or background YouTube playback. Native playback remains ad-free in SHAHEERA. See https://developers.google.com/youtube/terms/developer-policies and branding guidelines. Real-device testing required.
+
+## v0.7 — Immersive reference-based UI
+Compact cover tiles, playlist shelves, browse cards, library grid/list and sort, four-tab native navigation, full-screen album-art canvas with decorative motion, shuffle/repeat/queue, and mini-player progress. No copied assets. Browse cards submit search terms rather than promise curated catalogs. Lyrics and song-specific licensed motion videos are not implemented. Optional official video player remains separate.
