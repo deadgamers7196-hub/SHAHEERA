@@ -18,3 +18,6 @@ SHAHEERA home, native audio search, library and native player retain SHAHEERA id
 
 ## v0.7 — Immersive reference-based UI
 Compact cover tiles, playlist shelves, browse cards, library grid/list and sort, four-tab native navigation, full-screen album-art canvas with decorative motion, shuffle/repeat/queue, and mini-player progress. No copied assets. Browse cards submit search terms rather than promise curated catalogs. Lyrics and song-specific licensed motion videos are not implemented. Optional official video player remains separate.
+
+## v0.8 — Additional authorized music provider
+Optional Jamendo Client ID in Settings > Music sources. Uses official personal non-commercial tracks endpoint with license checks, source credits and track backlinks. Search runs independently against Audius, Wikimedia Commons and configured Jamendo. The API can fail or enforce limits; no universal commercial catalog or automatic substitution of different recordings. No downloads or offline caching of Jamendo content. https://developer.jamendo.com/v3.0/tracks — https://devportal.jamendo.com/api_terms_of_use
