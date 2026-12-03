@@ -16,10 +16,10 @@ import java.util.ArrayList;
 
 @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class PlaybackService extends MediaSessionService {
-    private MediaSession session;
+    private MediaSession session; private final android.os.Handler clock=new android.os.Handler(android.os.Looper.getMainLooper()); private ExoPlayer engine; private final Runnable tick=new Runnable(){public void run(){if(engine==null)return;android.content.SharedPreferences settings=getSharedPreferences("playback_settings",MODE_PRIVATE);long end=settings.getLong("sleep_until",0);if(end>0&&System.currentTimeMillis()>=end){engine.pause();settings.edit().remove("sleep_until").apply();}clock.postDelayed(this,1000);}};
     @Override public void onCreate() {
         super.onCreate();
-        ExoPlayer player = new ExoPlayer.Builder(this).build();
+        ExoPlayer player = new ExoPlayer.Builder(this).build();engine=player;clock.post(tick);
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true);
         player.setHandleAudioBecomingNoisy(true);
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -29,7 +29,7 @@ public class PlaybackService extends MediaSessionService {
                 List<MediaItem> resolved = new ArrayList<>();
                 for (MediaItem item : items) {
                     Uri uri = Uri.parse(item.mediaId);
-                    if (!("content".equals(uri.getScheme()) || ("https".equals(uri.getScheme()) && "upload.wikimedia.org".equals(uri.getHost()))))
+                    if (!SourcePolicy.accept(uri.toString(),item.mediaMetadata.extras==null?"":item.mediaMetadata.extras.getString("source",""),item.mediaMetadata.extras==null?"":item.mediaMetadata.extras.getString("licenseUrl","")))
                         return Futures.immediateFailedFuture(new IllegalArgumentException("Unsupported audio source"));
                     resolved.add(item.buildUpon().setUri(uri).build());
                 }
@@ -39,7 +39,7 @@ public class PlaybackService extends MediaSessionService {
     }
     @Override public MediaSession onGetSession(MediaSession.ControllerInfo info) { return session; }
     @Override public void onDestroy() {
-        if (session != null) { session.getPlayer().release(); session.release(); session = null; }
+        clock.removeCallbacks(tick);engine=null;if (session != null) { session.getPlayer().release(); session.release(); session = null; }
         super.onDestroy();
     }
 }

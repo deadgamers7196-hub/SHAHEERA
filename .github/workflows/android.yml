@@ -17,6 +17,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Core policy and lyrics tests
+        run: |
+          mkdir -p /tmp/shaheera-tests
+          javac -d /tmp/shaheera-tests app/src/main/java/com/shaheera/music/{SourcePolicy,LyricsSheet}.java tests/CoreSmoke.java
+          java -cp /tmp/shaheera-tests com.shaheera.music.CoreSmoke
       - name: Prepare Android SDK
         shell: bash
         run: |

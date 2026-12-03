@@ -28,7 +28,7 @@ final class AudiusCatalog {
                 JSONObject u=t.optJSONObject("user");if(u==null)continue;
                 String artist=u.optString("name"),permalink=t.optString("permalink");if(artist.trim().isEmpty())continue;
                 String source=permalink.startsWith("/")&&!permalink.startsWith("//")?"https://audius.co"+permalink:"https://audius.co/";
-                String license=t.optString("license");if(license.isEmpty())license="Audius Open Music License";
+                String license=t.optString("license","").trim();if(!license.isEmpty()&&!license.equalsIgnoreCase("Audius Open Music License"))continue;license="Audius Open Music License";
                 String album=t.optString("album","");
                 Track track=new Track(title,artist,BASE+"/tracks/"+id+"/stream?app_name=SHAHEERA",true,license,source,LICENSE,album);
                 if(SearchRank.score(track,query)>0)result.add(track);
